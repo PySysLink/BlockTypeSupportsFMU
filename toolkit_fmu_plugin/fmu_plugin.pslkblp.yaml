@@ -10,7 +10,12 @@ blockLibraries:
         configurationValues:
           - name: FMUPath
             defaultValue: ""
-            type: string
+            type: file
+            filters:
+              FMU files:
+                - fmu
+              All files:
+                - "*"
           - name: FMUInputVariables
             type: string[]
             defaultValue: []
