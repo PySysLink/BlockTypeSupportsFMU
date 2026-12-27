@@ -8,6 +8,9 @@ from pysyslink_toolkit.BlockRenderInformation import BlockRenderInformation
 from pysyslink_toolkit.HighLevelBlock import HighLevelBlock
 from pysyslink_toolkit.LowLevelBlockStructure import LowLevelBlock, LowLevelBlockStructure
 from pysyslink_toolkit.block_libraries.BlockLibraryPluginConfig import ConfigurationValue
+from pysyslink_toolkit.logs import get_logger
+
+log = get_logger("render")
 
 
 class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
@@ -77,7 +80,7 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
             parameters = self._get_fmu_parameters(fmu_path)
         except Exception as exc:
             # The block has to be drawn anyway, and its HTML shows the error
-            print(f"Unable to read the FMU {fmu_path}: {exc}")
+            log.warning("Unable to read the FMU %s: %s", fmu_path, exc)
             return render_information
 
         render_information.additional_properties = {

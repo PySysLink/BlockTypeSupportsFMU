@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include "LoggerInstance.h"
+#include <PySysLinkBase/Logging.h>
 
 namespace BlockTypeSupports::BasicFMUSupport
 {
@@ -78,7 +78,7 @@ namespace BlockTypeSupports::BasicFMUSupport
             }
             if (status == 1)
             {
-                LoggerInstance::GetLogger()->warn("The FMU returned a warning when trying to {}", operation);
+                PSL_LOG_WARN("plugin/fmu", "The FMU returned a warning when trying to {}", operation);
                 return;
             }
             this->hasFailed = true;
@@ -101,8 +101,8 @@ namespace BlockTypeSupports::BasicFMUSupport
 
         static void LogMessage(int status, const std::string& instanceName, const std::string& message)
         {
-            const auto level = status == 0 ? spdlog::level::debug : status == 1 ? spdlog::level::warn : spdlog::level::err;
-            LoggerInstance::GetLogger()->log(level, "FMU {}: {}", instanceName, message);
+            const auto level = status == 0 ? PSL_LEVEL_DEBUG : status == 1 ? PSL_LEVEL_WARNING : PSL_LEVEL_ERROR;
+            PSL_LOG(level, "plugin/fmu", "FMU {}: {}", instanceName, message);
         }
 
         // The FMI 1.0 and 2.0 messages have arguments, like printf

@@ -39,19 +39,17 @@ function(add_reference_fmus NAME)
 endfunction()
 
 find_package(Eigen3 REQUIRED NO_MODULE)
-find_package(fmt REQUIRED)
 # Needed by the simulation manager, but the static library of PySysLinkBase does not export it
 find_package(HDF5 REQUIRED COMPONENTS C CXX)
-find_package(spdlog REQUIRED)
 
 add_executable(FMUTests
     FMU_test.cpp
-    ${PROJECT_SOURCE_DIR}/src/LoggerInstance.cpp
 )
 target_include_directories(FMUTests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PySysLinkBase_INCLUDE_DIRS})
 target_compile_definitions(FMUTests PRIVATE REFERENCE_FMUS_DIR="${REFERENCE_FMUS_DIR}")
 target_link_libraries(FMUTests PRIVATE
-    PySysLinkBase::PySysLinkBase gtest_main spdlog::spdlog_header_only Eigen3::Eigen yaml-cpp fmt::fmt fmilib ${HDF5_LIBRARIES} ${CMAKE_DL_LIBS})
+    PySysLinkBase::PySysLinkBase gtest_main Eigen3::Eigen yaml-cpp fmilib ${HDF5_LIBRARIES} ${CMAKE_DL_LIBS})
+pysyslink_link_logging(FMUTests)
 
 set(COMMON_MODELS BouncingBall Dahlquist Feedthrough Stair VanDerPol)
 add_reference_fmus(fmi1_me SOURCE_DIR ${reference_fmus_with_fmi1_SOURCE_DIR} MODELS ${COMMON_MODELS} OPTIONS -DFMI_VERSION=1 -DFMI_TYPE=ME)

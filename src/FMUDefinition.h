@@ -14,7 +14,7 @@
 #include "FMUInstanceFmi1.h"
 #include "FMUInstanceFmi2.h"
 #include "FMUInstanceFmi3.h"
-#include "LoggerInstance.h"
+#include <PySysLinkBase/Logging.h>
 
 namespace BlockTypeSupports::BasicFMUSupport
 {
@@ -31,8 +31,8 @@ namespace BlockTypeSupports::BasicFMUSupport
 
         static void LibraryLogger(jm_callbacks*, jm_string module, jm_log_level_enu_t level, jm_string message)
         {
-            const auto logLevel = level <= jm_log_level_error ? spdlog::level::err : level == jm_log_level_warning ? spdlog::level::warn : spdlog::level::debug;
-            LoggerInstance::GetLogger()->log(logLevel, "[{}] {}", module, message);
+            const auto logLevel = level <= jm_log_level_error ? PSL_LEVEL_ERROR : level == jm_log_level_warning ? PSL_LEVEL_WARNING : PSL_LEVEL_DEBUG;
+            PSL_LOG(logLevel, "plugin/fmu", "[{}] {}", module, message);
         }
 
         std::vector<FMUInterfaceType> ReadInterfaceTypes()

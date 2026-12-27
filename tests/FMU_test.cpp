@@ -3,7 +3,6 @@
 #include <PySysLinkBase/BlockEventsHandler.h>
 #include <PySysLinkBase/SimulationManager.h>
 #include <PySysLinkBase/SimulationModel.h>
-#include <PySysLinkBase/SpdlogManager.h>
 
 #include <cmath>
 #include <functional>
@@ -58,16 +57,6 @@ namespace
     std::string GetFmuPath(const std::string& directory, const std::string& model)
     {
         return std::string(REFERENCE_FMUS_DIR) + "/" + directory + "/fmus/" + model + ".fmu";
-    }
-
-    void ConfigureLogger()
-    {
-        if (!spdlog::get("default_pysyslink"))
-        {
-            SpdlogManager::ConfigureDefaultLogger();
-        }
-        SpdlogManager::SetLogLevel(LogLevel::off);
-        BlockTypeSupports::BasicFMUSupport::LoggerInstance::SetLogger(spdlog::get("default_pysyslink"));
     }
 
     // One FMU, with a source in each input
@@ -161,8 +150,6 @@ namespace
     class FMU : public testing::TestWithParam<Variant>
     {
         protected:
-            void SetUp() override { ConfigureLogger(); }
-
             bool IsModelExchange() const { return GetParam().interfaceType == "ModelExchange"; }
 
             FMUSimulation Create(const std::string& model, double period, std::vector<std::string> outputs) const
@@ -361,8 +348,6 @@ TEST_P(FMU, DirectFeedthrough)
 class FMUConfiguration : public testing::Test
 {
     protected:
-        void SetUp() override { ConfigureLogger(); }
-
         void ExpectError(const FMUSimulation& simulation, const std::string& message)
         {
             try
