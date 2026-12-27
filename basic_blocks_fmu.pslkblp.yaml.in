@@ -18,6 +18,13 @@ blockLibraries:
                 - fmu
               All files:
                 - "*"
+          - name: InterfaceType
+            type: enum
+            defaultValue: Automatic
+            options:
+              - Automatic
+              - CoSimulation
+              - ModelExchange
           - name: FMUInputVariables
             type: string[]
             defaultValue: []
@@ -37,5 +44,3 @@ blockLibraries:
           all: 
             port_category: FullySupportedSignalValue
             signal_value_type: double
-    
-      

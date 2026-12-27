@@ -16,6 +16,13 @@ blockLibraries:
                 - fmu
               All files:
                 - "*"
+          - name: InterfaceType
+            type: enum
+            defaultValue: Automatic
+            options:
+              - Automatic
+              - CoSimulation
+              - ModelExchange
           - name: FMUInputVariables
             type: string[]
             defaultValue: []

@@ -1,36 +1,34 @@
 import html
-import json
 import os
-
-from matplotlib import pyplot as plt
-import yaml
-import pysyslink_toolkit
-from pysyslink_toolkit.LowLevelBlockStructure import LowLevelBlock, LowLevelBlockStructure
-from pysyslink_toolkit.HighLevelBlock import HighLevelBlock
-from pysyslink_toolkit.BlockRenderInformation import BlockRenderInformation
-from pysyslink_toolkit.block_libraries.BlockLibraryPluginConfig import ConfigurationValue
 
 import fmpy
 
-class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):   
+import pysyslink_toolkit
+from pysyslink_toolkit.BlockRenderInformation import BlockRenderInformation
+from pysyslink_toolkit.HighLevelBlock import HighLevelBlock
+from pysyslink_toolkit.LowLevelBlockStructure import LowLevelBlock, LowLevelBlockStructure
+from pysyslink_toolkit.block_libraries.BlockLibraryPluginConfig import ConfigurationValue
+
+
+class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
     def _compile_block(self, high_level_block: HighLevelBlock, pslk_path: str) -> LowLevelBlockStructure:
         port_map = {}
         blocks = []
 
-        fmu_parameters = self._get_fmu_parameters(
-            self._get_fmu_path(high_level_block, pslk_path)
-        )
+        fmu_path = self._get_fmu_path(high_level_block, pslk_path)
+        if not fmu_path:
+            raise ValueError(f"The block {high_level_block.label} has no FMUPath")
+        if not os.path.isfile(fmu_path):
+            raise FileNotFoundError(f"FMU not found: {fmu_path}")
+
         parameter_names = []
         parameter_values = {}
-        for parameter in fmu_parameters:
-            parameter_name = parameter.name
-            property_name = self._fmu_parameter_property_name(parameter_name)
-            configured_value = high_level_block.properties.get(property_name)
+        for parameter in self._get_fmu_parameters(fmu_path):
+            property_name = self._fmu_parameter_property_name(parameter.name)
+            configured_value = self._get_property_value(high_level_block, property_name)
             if configured_value is not None:
-                parameter_names.append(parameter_name)
-                parameter_values[f"{property_name}[double]"] = float(
-                    configured_value["value"]
-                )
+                parameter_names.append(parameter.name)
+                parameter_values[f"{property_name}[double]"] = float(configured_value)
 
         block = LowLevelBlock(
             id=high_level_block.id,
@@ -42,7 +40,10 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
             output_port_number=high_level_block.output_ports,
             output_port_types=[output_port_type.to_string() for output_port_type in high_level_block.output_port_types],
             **{
-                "FMUPath[string]": self._get_fmu_path(high_level_block),
+                "FMUPath[string]": fmu_path,
+                "InterfaceType[string]": self._get_property_value(
+                    high_level_block, "InterfaceType", "Automatic"
+                ),
                 "FMUInputVariables[vector<string>]": self._get_property_value(
                     high_level_block, "FMUInputVariables", []
                 ),
@@ -51,8 +52,8 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
                 ),
                 "FMUParameterNames[vector<string>]": parameter_names,
                 **parameter_values,
-                "SampleTime[double]": self._get_property_value(
-                    high_level_block, "SampleTime", -1
+                "SampleTime[double]": float(
+                    self._get_property_value(high_level_block, "SampleTime", -1)
                 ),
             },
         )
@@ -67,28 +68,47 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
         return LowLevelBlockStructure(blocks, [], port_map)
 
     def _get_block_render_information(self, high_level_block: HighLevelBlock, pslk_path: str) -> BlockRenderInformation:
-        print("In block render info in fmu plugin")
         render_information = super()._get_block_render_information(high_level_block, pslk_path)
         fmu_path = self._get_fmu_path(high_level_block, pslk_path)
+        if not fmu_path or not os.path.isfile(fmu_path):
+            return render_information
 
-        print(f"FMU path: {fmu_path}")
-        if fmu_path:
-            print(f"Parameters: {self._get_fmu_parameters(fmu_path)}")
-            render_information.additional_properties = {
-                self._fmu_parameter_property_name(parameter.name):
-                    ConfigurationValue(
-                        name=self._fmu_parameter_property_name(parameter.name),
-                        type="float",
-                        defaultValue=float(parameter.start),
-                        metadata={
-                            "description": getattr(parameter, "description", None) or "",
-                            "unit": self._variable_unit(parameter),
-                            "fmuVariable": parameter.name,
-                        },
-                    )
-                for parameter in self._get_fmu_parameters(fmu_path)
-            }
+        try:
+            parameters = self._get_fmu_parameters(fmu_path)
+        except Exception as exc:
+            # The block has to be drawn anyway, and its HTML shows the error
+            print(f"Unable to read the FMU {fmu_path}: {exc}")
+            return render_information
+
+        render_information.additional_properties = {
+            self._fmu_parameter_property_name(parameter.name): ConfigurationValue(
+                name=self._fmu_parameter_property_name(parameter.name),
+                type=self._PROPERTY_TYPES[parameter.type],
+                defaultValue=self._parse_start(parameter),
+                metadata={
+                    "description": parameter.description or "",
+                    "unit": self._variable_unit(parameter),
+                    "fmuVariable": parameter.name,
+                },
+            )
+            for parameter in parameters
+        }
         return render_information
+
+    # Type of the property for each type of FMI variable. The strings and the arrays are not supported.
+    _PROPERTY_TYPES = {
+        "Real": "float", "Float64": "float", "Float32": "float",
+        "Integer": "int", "Enumeration": "int", "Boolean": "bool",
+        **{f"{sign}Int{bits}": "int" for sign in ("", "U") for bits in (8, 16, 32, 64)},
+    }
+
+    @classmethod
+    def _parse_start(cls, variable):
+        """The start value of a variable. FMPy gives the text of the model description."""
+        property_type = cls._PROPERTY_TYPES[variable.type]
+        if property_type == "bool":
+            return str(variable.start).lower() in ("true", "1")
+        return float(variable.start) if property_type == "float" else int(variable.start)
 
     @staticmethod
     def _get_property_value(high_level_block, property_name, default=None):
@@ -108,58 +128,30 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
     # FMU inspection
     # ------------------------------------------------------------------
 
-    def _get_fmu_path(self, high_level_block: HighLevelBlock, pslk_path: str = None) -> str:
-        """
-        Get the FMUPath parameter and resolve it relative to the .pslk
-        file when necessary.
-
-        Adapt the parameter access below to the actual HighLevelBlock API.
-        """
-
-        # Example assumption:
-        #     high_level_block.parameters["FMUPath"]
-        #
-        # If your API exposes parameters differently, change this part.
-
+    def _get_fmu_path(self, high_level_block: HighLevelBlock, pslk_path: str) -> str | None:
+        """Path of the FMU. The relative ones start at the folder of the .pslk file."""
         fmu_path = self._get_property_value(high_level_block, "FMUPath")
-
         if not fmu_path:
             return None
+        pslk_directory = os.path.dirname(os.path.abspath(pslk_path))
+        return os.path.normpath(os.path.join(pslk_directory, os.path.expanduser(fmu_path)))
 
-
-        if not os.path.isabs(fmu_path) and pslk_path:
-            pslk_dir = os.path.dirname(os.path.abspath(pslk_path))
-            fmu_path = os.path.normpath(
-                os.path.join(pslk_dir, fmu_path)
-            )
-
-        return fmu_path
-
-    def _get_fmu_parameters(self, fmu_path):
-        if not fmu_path or not os.path.isfile(fmu_path):
-            print(f"FMU path does not exist or is not a file: {fmu_path}")
-            return []
-
-        model = self._inspect_fmu(fmu_path)
-        print(f"Model: {model}")
-        print(f"Model variables: {getattr(model, 'modelVariables', [])}")
+    def _get_fmu_parameters(self, fmu_path: str) -> list:
+        """The parameters that can be changed: scalars with a numeric type and a start value"""
         return [
             variable
-            for variable in getattr(model, "modelVariables", [])
-            if getattr(variable, "causality", None) == "parameter"
-            and self._variable_type(variable) == "Float64"
-            and getattr(variable, "start", None) is not None
-            and getattr(variable, "initial", None) != "calculated"
+            for variable in self._inspect_fmu(fmu_path).modelVariables
+            if variable.causality == "parameter"
+            and variable.type in self._PROPERTY_TYPES
+            and variable.start is not None
+            and variable.initial != "calculated"
+            and not variable.dimensions
+            and not variable.dimensionValueReferences
         ]
 
-    def _inspect_fmu(self, fmu_path):
-        """
-        Read the FMU modelDescription.xml using FMPy.
-        """
-
-        model_description = fmpy.read_model_description(fmu_path)
-
-        return model_description
+    def _inspect_fmu(self, fmu_path: str):
+        """Read the modelDescription.xml of the FMU using FMPy"""
+        return fmpy.read_model_description(fmu_path)
 
     @staticmethod
     def _variable_type(variable):
@@ -193,12 +185,9 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
 
     @staticmethod
     def _variable_unit(variable):
-        unit = getattr(variable, "unit", None)
-
-        if unit is None:
-            return ""
-
-        return str(unit)
+        """The unit can be in the variable, or in its declared type"""
+        unit = variable.unit or getattr(variable.declaredType, "unit", None)
+        return str(unit or "")
 
     def _fmu_html(self, fmu_path):
         """
