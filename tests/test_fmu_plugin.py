@@ -102,6 +102,15 @@ def test_compiled_block(plugin, pslk_path):
     }
 
 
+def test_ports_have_the_names_of_the_variables(plugin, pslk_path):
+    _, render = create_block(
+        plugin, pslk_path, FMUPath="fmi2/Feedthrough.fmu",
+        FMUInputVariables=["Float64_continuous_input", "Int32_input"], FMUOutputVariables=["Int32_output"],
+    )
+    assert render.input_port_labels == ["Float64_continuous_input", "Int32_input"]
+    assert render.output_port_labels == ["Int32_output"]
+
+
 def test_parameters_of_another_fmu_are_ignored(plugin, pslk_path):
     block = compile_block(plugin, pslk_path, FMUPath="fmi2/Dahlquist.fmu", FMUParameter_g=1, FMUParameter_k=3)
     assert block["FMUParameterNames[vector<string>]"] == ["k"]

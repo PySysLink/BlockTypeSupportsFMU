@@ -34,6 +34,10 @@ blockLibraries:
             defaultValue: -1
         inputPortNumber: length(FMUInputVariables)
         outputPortNumber: length(FMUOutputVariables)
+        inputPortLabels:
+          generator: '[name for name in FMUInputVariables]'
+        outputPortLabels:
+          generator: '[name for name in FMUOutputVariables]'
         inputPortTypes:
           all:
             port_category: FullySupportedSignalValue
