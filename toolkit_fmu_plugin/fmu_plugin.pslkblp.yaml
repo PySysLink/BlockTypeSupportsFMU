@@ -7,10 +7,14 @@ blockLibraries:
   - name: fmu_library
     blockTypes:
       - name: FMU
+        description: >-
+          Simulates a model that was exported from another tool as an FMU, with the versions 1.0, 2.0 or 3.0 of the FMI
+          standard. The block also has a property for each parameter of the FMU.
         configurationValues:
           - name: FMUPath
             defaultValue: ""
             type: file
+            description: File with the FMU
             filters:
               FMU files:
                 - fmu
@@ -18,6 +22,7 @@ blockLibraries:
                 - "*"
           - name: InterfaceType
             type: enum
+            description: With Automatic, it is CoSimulation if the FMU has it, and ModelExchange if not
             defaultValue: Automatic
             options:
               - Automatic
@@ -25,12 +30,15 @@ blockLibraries:
               - ModelExchange
           - name: FMUInputVariables
             type: string[]
+            description: Variables that are connected to the inputs, one for each port
             defaultValue: []
           - name: FMUOutputVariables
             type: string[]
+            description: Variables that are connected to the outputs, one for each port
             defaultValue: []
           - name: SampleTime
             type: double
+            description: Period of the communication with CoSimulation, or -1 to inherit it. It must be -1 with ModelExchange
             defaultValue: -1
         inputPortNumber: length(FMUInputVariables)
         outputPortNumber: length(FMUOutputVariables)
