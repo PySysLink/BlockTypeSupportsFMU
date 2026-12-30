@@ -61,7 +61,7 @@ namespace BlockTypeSupports::BasicFMUSupport
             {
                 if (iterations++ == maximumIterations)
                 {
-                    throw std::runtime_error("The events of the FMU of the block " + this->GetName() + " do not converge");
+                    throw std::runtime_error("The events of the FMU do not converge");
                 }
                 eventInfo = this->instance->UpdateDiscreteStates();
                 if (eventInfo.isTerminateRequested)
@@ -94,7 +94,7 @@ namespace BlockTypeSupports::BasicFMUSupport
                 this->ProcessEvent(eventTime);
                 if (this->nextEventTime <= eventTime)
                 {
-                    throw std::runtime_error("The FMU of the block " + this->GetName() + " asks again for the same time event");
+                    throw std::runtime_error("The FMU asks again for the same time event");
                 }
             }
 
@@ -142,7 +142,7 @@ namespace BlockTypeSupports::BasicFMUSupport
 
         void RequestStop(double time)
         {
-            this->NotifyEvent(std::make_shared<PySysLinkBase::StopSimulationBlockEvent>(time, "The FMU of the block " + this->GetName() + " asked to end the simulation"));
+            this->NotifyEvent(std::make_shared<PySysLinkBase::StopSimulationBlockEvent>(time, "The FMU of block " + this->GetDescription() + " asked to end the simulation"));
         }
 
     public:

@@ -77,7 +77,7 @@ namespace BlockTypeSupports::BasicFMUSupport
                 }
                 if (this->instance->DoStep(this->lastTime, stepSize))
                 {
-                    this->NotifyEvent(std::make_shared<PySysLinkBase::StopSimulationBlockEvent>(currentTime, "The FMU of the block " + this->GetName() + " asked to end the simulation"));
+                    this->NotifyEvent(std::make_shared<PySysLinkBase::StopSimulationBlockEvent>(currentTime, "The FMU of block " + this->GetDescription() + " asked to end the simulation"));
                 }
                 this->lastTime = currentTime;
             }

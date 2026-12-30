@@ -20,7 +20,7 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
 
         fmu_path = self._get_fmu_path(high_level_block, pslk_path)
         if not fmu_path:
-            raise ValueError(f"The block {high_level_block.label} has no FMUPath")
+            raise ValueError("The block has no FMUPath")
         if not os.path.isfile(fmu_path):
             raise FileNotFoundError(f"FMU not found: {fmu_path}")
 

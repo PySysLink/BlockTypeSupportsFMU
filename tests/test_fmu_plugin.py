@@ -109,7 +109,7 @@ def test_parameters_of_another_fmu_are_ignored(plugin, pslk_path):
 
 
 def test_missing_fmu(plugin, pslk_path):
-    with pytest.raises(ValueError, match="my block has no FMUPath"):
+    with pytest.raises(ValueError, match="has no FMUPath"):
         compile_block(plugin, pslk_path)
     with pytest.raises(FileNotFoundError, match="missing.fmu"):
         compile_block(plugin, pslk_path, FMUPath="missing.fmu")
