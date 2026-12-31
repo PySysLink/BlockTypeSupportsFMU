@@ -40,6 +40,10 @@ blockLibraries:
             type: double
             description: Period of the communication with CoSimulation, or -1 to inherit it. It must be -1 with ModelExchange
             defaultValue: -1
+          - name: ContinuousSampleTimeGroup
+            type: int
+            description: Number of the solver with ModelExchange. It is not used with CoSimulation
+            defaultValue: 1
         inputPortNumber: length(FMUInputVariables)
         outputPortNumber: length(FMUOutputVariables)
         inputPortLabels:

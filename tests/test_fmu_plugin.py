@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -99,6 +100,7 @@ def test_compiled_block(plugin, pslk_path):
         "FMUParameterNames[vector<string>]": ["k"],
         "FMUParameter_k[double]": 0.5,
         "SampleTime[double]": -1.0,
+        "ContinuousSampleTimeGroup[int]": 1,
     }
 
 
@@ -135,3 +137,11 @@ def test_html(plugin, pslk_path):
 
     (pslk_path.parent / "broken.fmu").write_text("not an FMU")
     assert "Unable to read FMU" in get_html("broken.fmu")
+
+
+def test_without_fmpy_only_the_blocks_with_an_fmu_fail(plugin, pslk_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "fmpy", None)  # As if it was not installed
+    assert load_block_library_plugins_from_paths([str(PLUGIN_DIRECTORY)])
+    create_block(plugin, pslk_path)
+    with pytest.raises(RuntimeError, match="pip install fmpy"):
+        compile_block(plugin, pslk_path, FMUPath="fmi2/BouncingBall.fmu")

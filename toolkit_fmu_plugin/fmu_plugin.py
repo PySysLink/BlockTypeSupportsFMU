@@ -1,8 +1,6 @@
 import html
 import os
 
-import fmpy
-
 import pysyslink_toolkit
 from pysyslink_toolkit.BlockRenderInformation import BlockRenderInformation
 from pysyslink_toolkit.HighLevelBlock import HighLevelBlock
@@ -57,6 +55,9 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
                 **parameter_values,
                 "SampleTime[double]": float(
                     self._get_property_value(high_level_block, "SampleTime", -1)
+                ),
+                "ContinuousSampleTimeGroup[int]": int(
+                    self._get_property_value(high_level_block, "ContinuousSampleTimeGroup", 1)
                 ),
             },
         )
@@ -154,6 +155,10 @@ class FMUPlugin(pysyslink_toolkit.BlockLibraryPlugin):
 
     def _inspect_fmu(self, fmu_path: str):
         """Read the modelDescription.xml of the FMU using FMPy"""
+        try:
+            import fmpy  # Here, so that the models without FMU files do not need it
+        except ImportError as error:
+            raise RuntimeError(f"The FMU blocks need the Python package fmpy, install it with: pip install fmpy ({error})") from error
         return fmpy.read_model_description(fmu_path)
 
     @staticmethod

@@ -145,13 +145,19 @@ namespace BlockTypeSupports::BasicFMUSupport
             this->NotifyEvent(std::make_shared<PySysLinkBase::StopSimulationBlockEvent>(time, "The FMU of block " + this->GetDescription() + " asked to end the simulation"));
         }
 
+        static int GetSolverGroup(const std::map<std::string, PySysLinkBase::ConfigurationValue>& configuration)
+        {
+            const std::string name = "ContinuousSampleTimeGroup";
+            return configuration.count(name) ? PySysLinkBase::ConfigurationValueManager::TryGetConfigurationValue<int>(name, configuration) : 0;
+        }
+
     public:
         SimulationBlockFMUModelExchange(std::shared_ptr<const FMUDefinition> definition, std::map<std::string, PySysLinkBase::ConfigurationValue> configuration,
                                         std::shared_ptr<PySysLinkBase::IBlockEventsHandler> eventHandler)
             : ISimulationBlockWithContinuousStates(configuration, eventHandler), definition(std::move(definition)),
               instance(this->definition->CreateInstance(this->GetName().empty() ? this->GetId() : this->GetName(), FMUInterfaceType::ModelExchange)),
               ports(this->instance, configuration, true),
-              sampleTime(std::make_shared<PySysLinkBase::SampleTime>(PySysLinkBase::SampleTimeType::continuous, 0)),
+              sampleTime(std::make_shared<PySysLinkBase::SampleTime>(PySysLinkBase::SampleTimeType::continuous, GetSolverGroup(configuration))),
               states(this->instance->GetContinuousStateNumber(), 0.0), indicators(this->instance->GetEventIndicatorNumber(), 0.0)
         {
             if (configuration.count("SampleTime") && PySysLinkBase::ConfigurationValueManager::TryGetConfigurationValue<double>("SampleTime", configuration) != -1.0)
